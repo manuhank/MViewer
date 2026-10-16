@@ -5,9 +5,12 @@ import AppKit
 /// they queue thumbnails (see `ThumbnailLoader`), so large folders cost
 /// nothing until scrolled to.
 final class ThumbnailStripView: NSView, NSCollectionViewDataSource {
-    static let height: CGFloat = 70
     static let thumbnailSize = NSSize(width: 72, height: 50)
     static let cellSize = NSSize(width: thumbnailSize.width + 6, height: thumbnailSize.height + 6)
+    /// Lane below the thumbnails for the small overlay scroller (its full,
+    /// hovered size), so it never covers them.
+    static let scrollerLane = NSScroller.scrollerWidth(for: .mini, scrollerStyle: .overlay)
+    static let height: CGFloat = 2 + cellSize.height + scrollerLane
 
     /// Called with the index of the clicked file.
     var onSelect: ((Int) -> Void)?
@@ -25,7 +28,7 @@ final class ThumbnailStripView: NSView, NSCollectionViewDataSource {
         layout.scrollDirection = .horizontal
         layout.itemSize = Self.cellSize
         layout.minimumLineSpacing = 4
-        layout.sectionInset = NSEdgeInsets(top: 0, left: 10, bottom: 0, right: 10)
+        layout.sectionInset = NSEdgeInsets(top: 2, left: 10, bottom: Self.scrollerLane, right: 10)
 
         collectionView.collectionViewLayout = layout
         collectionView.dataSource = self
@@ -40,6 +43,8 @@ final class ThumbnailStripView: NSView, NSCollectionViewDataSource {
         scrollView.hasHorizontalScroller = true
         scrollView.autohidesScrollers = true
         scrollView.scrollerStyle = .overlay
+        scrollView.scrollerKnobStyle = .light
+        scrollView.horizontalScroller?.controlSize = .mini
         scrollView.verticalScrollElasticity = .none
         addSubview(scrollView)
     }
