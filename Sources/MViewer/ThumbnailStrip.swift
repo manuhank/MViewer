@@ -7,9 +7,8 @@ import AppKit
 final class ThumbnailStripView: NSView, NSCollectionViewDataSource {
     static let thumbnailSize = NSSize(width: 72, height: 50)
     static let cellSize = NSSize(width: thumbnailSize.width + 6, height: thumbnailSize.height + 6)
-    /// Lane below the thumbnails for the small overlay scroller (its full,
-    /// hovered size), so it never covers them.
-    static let scrollerLane = NSScroller.scrollerWidth(for: .mini, scrollerStyle: .overlay)
+    /// Lane below the thumbnails for the thin scroller, so it never covers them.
+    static let scrollerLane = ThinScroller.thickness
     static let height: CGFloat = 2 + cellSize.height + scrollerLane
 
     /// Called with the index of the clicked file.
@@ -41,10 +40,9 @@ final class ThumbnailStripView: NSView, NSCollectionViewDataSource {
         scrollView.documentView = collectionView
         scrollView.drawsBackground = false
         scrollView.hasHorizontalScroller = true
+        scrollView.horizontalScroller = ThinScroller()
         scrollView.autohidesScrollers = true
         scrollView.scrollerStyle = .overlay
-        scrollView.scrollerKnobStyle = .light
-        scrollView.horizontalScroller?.controlSize = .mini
         scrollView.verticalScrollElasticity = .none
         addSubview(scrollView)
     }
@@ -116,6 +114,29 @@ final class ThumbnailStripView: NSView, NSCollectionViewDataSource {
         thumbnail.isCurrent = index == currentIndex
         thumbnail.onClick = { [weak self] in self?.onSelect?(index) }
         return thumbnail
+    }
+}
+
+/// A 3 pt rounded bar with no track, in place of the system scroller (even
+/// the mini one is 14 pt). Still an overlay scroller: it fades in and out.
+private final class ThinScroller: NSScroller {
+    static let thickness: CGFloat = 6
+
+    override class var isCompatibleWithOverlayScrollers: Bool { true }
+
+    override class func scrollerWidth(for controlSize: NSControl.ControlSize,
+                                      scrollerStyle: NSScroller.Style) -> CGFloat {
+        thickness
+    }
+
+    override func drawKnobSlot(in slotRect: NSRect, highlight flag: Bool) {}
+
+    override func drawKnob() {
+        // Only the knob's horizontal extent: AppKit reports it taller than us.
+        let knob = rect(for: .knob).insetBy(dx: 2, dy: 0)
+        let bar = NSRect(x: knob.minX, y: bounds.midY - 1.5, width: knob.width, height: 3)
+        NSColor.white.withAlphaComponent(0.4).setFill()
+        NSBezierPath(roundedRect: bar, xRadius: 1.5, yRadius: 1.5).fill()
     }
 }
 
